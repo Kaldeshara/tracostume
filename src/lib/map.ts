@@ -379,6 +379,92 @@ export function wallUnits<T extends Placed>(
 	};
 }
 
+/** Floor offset for moving `along` cm to the right along `wall`, as seen from inside facing it. */
+export function alongWall(wall: Wall, along: number) {
+	switch (wall) {
+		case 'BACK':
+			return { dx: along, dy: 0 };
+		case 'FRONT':
+			return { dx: -along, dy: 0 };
+		case 'LEFT':
+			return { dx: 0, dy: -along };
+		case 'RIGHT':
+			return { dx: 0, dy: along };
+	}
+}
+
+/** `unit` and every unit resting on it, directly or through others: they move together. */
+export function carriedUnits<T extends Placed>(unit: T, units: T[]) {
+	const carried = [unit];
+	for (let i = 0; i < carried.length; i++) {
+		const below = carried[i];
+		for (const other of units) {
+			if (
+				!carried.includes(other) &&
+				other.posZCm === below.posZCm + below.heightCm &&
+				overlapsXY(other, below)
+			)
+				carried.push(other);
+		}
+	}
+	return carried;
+}
+
+/**
+ * Drag on a wall view: `group` (a unit and what rests on it) slides `along` cm along the wall,
+ * snapping to neighbours and staying at its distance from the wall, and lands on the surface
+ * (floor or top of a unit) nearest to where it was dropped, `up` cm above where it was.
+ * `shift` is the move as drawn on the wall; `problem` is why it cannot stand there, if any.
+ */
+export function wallMove<T extends Placed>(
+	wall: Wall,
+	group: T[],
+	units: Placed[],
+	container: ContainerSize,
+	along: number,
+	up: number
+) {
+	const ids = new Set(group.map((unit) => unit.id));
+	const others = units.filter((unit) => !ids.has(unit.id));
+	const base = group.reduce((a, b) => (b.posZCm < a.posZCm ? b : a));
+	const offset = alongWall(wall, along);
+	const area = footprintOf(group);
+	const bottom = base.posZCm;
+	const top = Math.max(...group.map((unit) => unit.posZCm + unit.heightCm));
+	const snapped = snapFloorPosition(
+		{
+			id: '\u0000drag',
+			kind: 'OTHER',
+			...area,
+			posXCm: area.posXCm + offset.dx,
+			posYCm: area.posYCm + offset.dy,
+			posZCm: bottom,
+			heightCm: top - bottom
+		},
+		others,
+		container
+	);
+	const sideways = wall === 'BACK' || wall === 'FRONT';
+	const dx = sideways ? snapped.posXCm - area.posXCm : 0;
+	const dy = sideways ? 0 : snapped.posYCm - area.posYCm;
+	const level = nearestRestLevel(
+		{ ...base, posXCm: base.posXCm + dx, posYCm: base.posYCm + dy, posZCm: bottom + up },
+		others
+	);
+	const lift = level - bottom;
+	const moved = group.map((unit) => ({
+		...unit,
+		posXCm: unit.posXCm + dx,
+		posYCm: unit.posYCm + dy,
+		posZCm: unit.posZCm + lift
+	}));
+	const layout = [...others, ...moved];
+	const problem =
+		moved.map((unit) => placementProblem(unit, layout, container)).find(Boolean) ?? null;
+	const shiftAlong = { BACK: dx, FRONT: -dx, LEFT: -dy, RIGHT: dy }[wall];
+	return { units: moved, problem, shift: { along: shiftAlong, up: lift } };
+}
+
 /** New heights for a stack in the given order, bottom to top; throws a RangeError naming the problem. */
 export function restack(order: Placed[], container: ContainerSize) {
 	let level = 0;

@@ -3,12 +3,13 @@
 	import type { DoorSide } from '../../generated/prisma/enums';
 	import { m } from '#lib/paraglide/messages.js';
 	import { kindLabel } from '#lib/format.ts';
-	import { wallUnits, type ContainerSize, type Wall } from '#lib/map.ts';
+	import { carriedUnits, wallMove, wallUnits, type ContainerSize, type Wall } from '#lib/map.ts';
 	import { PanZoom } from '#lib/pan-zoom.svelte.ts';
 	import KindIcon from './KindIcon.svelte';
 	import { fitLabel, KIND_STYLE, type MapUnit } from './PlanView.svelte';
 
 	// One wall seen from inside the container: units standing against it, floor at the bottom.
+	// Keepers drag a unit (with what rests on it) along the wall, or up onto another unit.
 	let {
 		wall,
 		container,
@@ -19,7 +20,9 @@
 		selectedId = null,
 		label,
 		assumedWidthPx = 360,
-		onselect
+		editable = false,
+		onselect,
+		onmove
 	}: {
 		wall: Wall;
 		container: ContainerSize;
@@ -32,7 +35,10 @@
 		label: string;
 		/** Width used for text sizes until the drawing is measured (printing). */
 		assumedWidthPx?: number;
+		editable?: boolean;
 		onselect: (unit: MapUnit | null) => void;
+		/** A drag ended at a new place: the moved units with their new positions. */
+		onmove?: (before: MapUnit[], after: MapUnit[]) => void;
 	} = $props();
 
 	const view = $derived(wallUnits(wall, units, container));
@@ -74,34 +80,113 @@
 		};
 	});
 
-	let tap: { pointerId: number; x: number; y: number; id: string | null; moved: boolean } | null =
-		null;
-	let pointers = 0;
+	type Drag = {
+		group: MapUnit[];
+		ids: Set<string>;
+		after: MapUnit[];
+		along: number;
+		up: number;
+		invalid: boolean;
+	};
+	let drag = $state<Drag | null>(null);
+
+	type Gesture = {
+		pointerId: number;
+		startX: number;
+		startY: number;
+		start: { x: number; y: number };
+		id: string | null;
+		mode: 'pending' | 'pan' | 'drag' | 'pinch';
+	};
+	let gesture: Gesture | null = null;
+	let pressTimer: ReturnType<typeof setTimeout> | undefined;
+
+	const DRAG_DISTANCE_PX = 6;
+	const PRESS_TO_DRAG_MS = 300;
+
+	function previewDrag(id: string, along: number, up: number): Drag | null {
+		const unit = units.find((other) => other.id === id);
+		if (!unit) return null;
+		const group = carriedUnits(unit, units);
+		const move = wallMove(wall, group, units, container, along, up);
+		return {
+			group,
+			ids: new Set(group.map((other) => other.id)),
+			after: move.units,
+			along: move.shift.along,
+			up: move.shift.up,
+			invalid: move.problem !== null
+		};
+	}
 
 	function onpointerdown(event: PointerEvent) {
 		if (!svg || (event.pointerType === 'mouse' && event.button !== 0)) return;
 		svg.setPointerCapture(event.pointerId);
 		pz.pointerDown(svg, event);
-		pointers++;
+		if (gesture && gesture.pointerId !== event.pointerId) {
+			// A second finger: pinch, whatever the first one was doing.
+			clearTimeout(pressTimer);
+			drag = null;
+			gesture.mode = 'pinch';
+			return;
+		}
 		const id =
 			(event.target as Element | null)?.closest?.('[data-unit]')?.getAttribute('data-unit') ?? null;
-		tap =
-			pointers === 1
-				? { pointerId: event.pointerId, x: event.clientX, y: event.clientY, id, moved: false }
-				: null;
+		gesture = {
+			pointerId: event.pointerId,
+			startX: event.clientX,
+			startY: event.clientY,
+			start: pz.toDrawing(svg, event.clientX, event.clientY),
+			id,
+			mode: 'pending'
+		};
+		if (id && editable && event.pointerType !== 'mouse') {
+			pressTimer = setTimeout(() => {
+				if (gesture?.mode !== 'pending') return;
+				gesture.mode = 'drag';
+				drag = previewDrag(id, 0, 0);
+				navigator.vibrate?.(10);
+			}, PRESS_TO_DRAG_MS);
+		}
 	}
+
 	function onpointermove(event: PointerEvent) {
-		if (!svg) return;
-		if (tap && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 6) tap.moved = true;
-		if (!tap || tap.moved) pz.pointerMove(svg, event);
+		if (!svg || !gesture) return;
+		if (gesture.mode === 'pinch') {
+			pz.pointerMove(svg, event);
+			return;
+		}
+		if (event.pointerId !== gesture.pointerId) return;
+		const distance = Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY);
+		if (gesture.mode === 'pending' && distance > DRAG_DISTANCE_PX) {
+			clearTimeout(pressTimer);
+			gesture.mode = gesture.id && editable && event.pointerType === 'mouse' ? 'drag' : 'pan';
+		}
+		if (gesture.mode === 'pan') pz.pointerMove(svg, event);
+		else if (gesture.mode === 'drag' && gesture.id) {
+			const point = pz.toDrawing(svg, event.clientX, event.clientY);
+			// The drawing's y grows downwards, heights grow upwards.
+			drag = previewDrag(gesture.id, point.x - gesture.start.x, gesture.start.y - point.y);
+		}
 	}
+
 	function onpointerup(event: PointerEvent) {
 		pz.pointerUp(event);
-		pointers = Math.max(0, pointers - 1);
-		if (tap && tap.pointerId === event.pointerId && !tap.moved && event.type === 'pointerup') {
-			onselect(tap.id ? (units.find((unit) => unit.id === tap!.id) ?? null) : null);
+		clearTimeout(pressTimer);
+		if (!gesture) return;
+		if (gesture.mode === 'pinch') {
+			if (event.pointerId === gesture.pointerId) gesture = null;
+			return;
 		}
-		if (pointers === 0) tap = null;
+		if (event.pointerId !== gesture.pointerId) return;
+		if (gesture.mode === 'pending' && event.type === 'pointerup') {
+			onselect(gesture.id ? (units.find((unit) => unit.id === gesture!.id) ?? null) : null);
+		} else if (gesture.mode === 'drag' && drag && (drag.along || drag.up)) {
+			// An invalid drop is sent too: the page explains why it was refused.
+			onmove?.(drag.group, drag.after);
+		}
+		gesture = null;
+		drag = null;
 	}
 
 	const isDimmed = (unit: MapUnit) => {
@@ -197,6 +282,7 @@
 		{@const selected = unit.id === selectedId}
 		{@const hitW = Math.max(entry.width, minHit)}
 		{@const hitH = Math.max(entry.height, minHit)}
+		{@const dragging = drag?.ids.has(unit.id) ?? false}
 		<g
 			data-unit={unit.id}
 			role="button"
@@ -205,7 +291,10 @@
 				count: unit.itemCount
 			})}"
 			aria-pressed={selected}
-			class="cursor-pointer outline-none {isDimmed(unit) && !selected ? 'opacity-35' : ''}"
+			class="cursor-pointer outline-none {isDimmed(unit) && !selected ? 'opacity-35' : ''} {editable
+				? 'cursor-grab'
+				: ''}"
+			transform={dragging ? `translate(${drag!.along} ${-drag!.up})` : undefined}
 			onkeydown={(event) => {
 				if (event.key === 'Enter' || event.key === ' ') {
 					event.preventDefault();
@@ -230,7 +319,7 @@
 				stroke-width="1"
 				vector-effect="non-scaling-stroke"
 			/>
-			{#if count || selected}
+			{#if count || selected || dragging}
 				<rect
 					x={entry.left}
 					{y}
@@ -238,7 +327,11 @@
 					height={entry.height}
 					rx="2"
 					fill="none"
-					class={count ? 'stroke-spotlight' : 'stroke-stone-900'}
+					class={dragging && drag!.invalid
+						? 'stroke-red-600'
+						: count
+							? 'stroke-spotlight'
+							: 'stroke-stone-900'}
 					stroke-width={count ? 4 : 2.5}
 					vector-effect="non-scaling-stroke"
 				/>

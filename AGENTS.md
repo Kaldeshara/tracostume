@@ -48,6 +48,8 @@ before relying on SvelteKit 2 habits. Differences met so far:
   corner (x = width, y = depth, z = height; FRONT = y max, the door side is a container setting).
   Nothing stands against the door wall (a `DOOR_CLEARANCE_CM` strip, problem `BLOCKS_DOOR`), so it
   has no wall view (`storageWalls`).
+  Units move only by dragging: a stack on the plan, or on a wall view a unit with what rests on it
+  (`carriedUnits`), slid along the wall and dropped on the nearest surface (`wallMove`).
   Each `Box` has a `kind` (plastic box, cardboard box, canvas bag, clothes rail, other) that drives
   its look. Layout rules (placement problems, snapping, stacks, wall projection, restack, free spots)
   are pure functions in `src/lib/map.ts` with tests, used by the page and again by the server:

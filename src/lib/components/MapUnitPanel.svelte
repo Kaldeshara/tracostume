@@ -4,7 +4,6 @@
 	/** What the panel asks the map page to do; every change is checked and saved by the page. */
 	export type PanelActions = {
 		selectUnit: (id: string, whole?: boolean) => void;
-		moveBy: (dx: number, dy: number) => void;
 		turn: () => void;
 		setSize: (key: 'widthCm' | 'depthCm' | 'heightCm', value: number) => void;
 		putOn: (stackKey: string) => void;
@@ -25,7 +24,7 @@
 	import type { MapUnit } from './PlanView.svelte';
 
 	// The selected stack (its units, top to bottom) or the selected unit, with the keepers'
-	// layout controls. Everything here is also reachable without dragging (FR-023).
+	// layout controls. Units are moved by dragging them on the plan or a wall view.
 	let {
 		stack,
 		unit,
@@ -55,9 +54,7 @@
 		idPrefix: string;
 	} = $props();
 
-	let fine = $state(false);
 	let putOnKey = $state('');
-	const step = $derived(fine ? 1 : 10);
 	const level = $derived(stack.findIndex((other) => other.id === unit.id) + 1);
 	const showStack = $derived(stack.length > 1 && whole);
 	const canReorder = $derived(stack.length > 1 && isSimpleStack(stack));
@@ -66,82 +63,9 @@
 		['depthCm', m.field_depth],
 		['heightCm', m.field_height]
 	] as const;
-
-	function onarrowkey(event: KeyboardEvent) {
-		if (!editable || (event.target as HTMLElement).closest('input, select, textarea')) return;
-		const moves: Record<string, [number, number]> = {
-			ArrowLeft: [-step, 0],
-			ArrowRight: [step, 0],
-			ArrowUp: [0, -step],
-			ArrowDown: [0, step]
-		};
-		const move = moves[event.key];
-		if (!move) return;
-		event.preventDefault();
-		actions.moveBy(...move);
-	}
 </script>
 
-{#snippet chevron(rotate: number)}
-	<svg
-		viewBox="0 0 24 24"
-		class="h-5 w-5"
-		fill="none"
-		stroke="currentColor"
-		stroke-width="2"
-		stroke-linecap="round"
-		stroke-linejoin="round"
-		aria-hidden="true"
-		style="transform: rotate({rotate}deg)"><path d="m6 15 6-6 6 6" /></svg
-	>
-{/snippet}
-
-{#snippet arrows()}
-	<div class="flex items-center gap-3">
-		<div class="grid grid-cols-3 gap-1" role="group" aria-label={m.map_move()}>
-			<span></span>
-			<button
-				type="button"
-				class="btn h-11 w-11 px-0"
-				aria-label={m.map_move_back()}
-				disabled={busy}
-				onclick={() => actions.moveBy(0, -step)}>{@render chevron(0)}</button
-			>
-			<span></span>
-			<button
-				type="button"
-				class="btn h-11 w-11 px-0"
-				aria-label={m.map_move_left()}
-				disabled={busy}
-				onclick={() => actions.moveBy(-step, 0)}>{@render chevron(-90)}</button
-			>
-			<span></span>
-			<button
-				type="button"
-				class="btn h-11 w-11 px-0"
-				aria-label={m.map_move_right()}
-				disabled={busy}
-				onclick={() => actions.moveBy(step, 0)}>{@render chevron(90)}</button
-			>
-			<span></span>
-			<button
-				type="button"
-				class="btn h-11 w-11 px-0"
-				aria-label={m.map_move_front()}
-				disabled={busy}
-				onclick={() => actions.moveBy(0, step)}>{@render chevron(180)}</button
-			>
-			<span></span>
-		</div>
-		<label class="flex items-center gap-2 text-sm text-stone-700">
-			<input type="checkbox" class="h-4 w-4 rounded border-stone-300" bind:checked={fine} />
-			{m.map_fine()}
-		</label>
-	</div>
-{/snippet}
-
-<!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="flex flex-col gap-3" onkeydown={onarrowkey}>
+<div class="flex flex-col gap-3">
 	{#if showStack}
 		<div>
 			<h2 class="text-base">{m.map_stack_units({ count: stack.length })}</h2>
@@ -167,7 +91,6 @@
 				</li>
 			{/each}
 		</ul>
-		{#if editable}{@render arrows()}{/if}
 	{:else}
 		<div class="flex items-start gap-2">
 			<KindIcon kind={unit.kind} class="h-7 w-7 shrink-0 text-stone-500" />
@@ -210,7 +133,6 @@
 		</div>
 
 		{#if editable}
-			{@render arrows()}
 			<div class="flex flex-wrap gap-2">
 				<button type="button" class="btn" disabled={busy} onclick={actions.turn}>
 					{m.map_turn()}

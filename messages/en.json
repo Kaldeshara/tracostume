@@ -443,8 +443,7 @@
 	],
 	"map_delete_unit": "Delete",
 	"map_door": "Door",
-	"map_fine": "1 cm steps",
-	"map_help_editable": "Tap a storage unit or a stack to see it. To move a stack, drag it (on a phone, press for a second before dragging); it sticks to the walls and its neighbours. The arrows in the panel do the same without dragging.",
+	"map_help_editable": "Tap a storage unit or a stack to see it. To move one, drag it on the plan or on a wall (on a phone, press for a moment before dragging): on the plan a stack sticks to the walls and its neighbours; on a wall, slide a unit along it, or lift it onto another unit or back to the floor.",
 	"map_help_readonly": "Tap a storage unit to see what is in it. Two fingers to zoom, one finger to move around.",
 	"map_layout_warnings": [
 		{
@@ -456,11 +455,6 @@
 			}
 		}
 	],
-	"map_move": "Move",
-	"map_move_back": "Move towards the back",
-	"map_move_front": "Move towards the front",
-	"map_move_left": "Move left",
-	"map_move_right": "Move right",
 	"map_none_placed": "No storage unit has been placed in the container yet.",
 	"map_not_measured": "The container's dimensions are not set: a 20 ft container (590 × 235 × 239 cm) is shown.",
 	"map_not_placed_one": "not placed yet",

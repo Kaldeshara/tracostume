@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { BoxKind } from '../generated/prisma/enums';
 import {
+	alongWall,
+	carriedUnits,
 	footprintOf,
 	freeFloorSpot,
 	freeStackSpot,
@@ -17,6 +19,7 @@ import {
 	snapFloorPosition,
 	stacksOf,
 	storageWalls,
+	wallMove,
 	wallUnits
 } from './map';
 
@@ -332,5 +335,62 @@ describe('door wall', () => {
 		expect(placementProblem({ ...box('a', 0, 0), ...spot }, row, withDoor)).toBeNull();
 		const turned = quarterTurn(box('a', 0, 160, 0, 120, 30), withDoor);
 		expect(turned.posYCm + turned.depthCm).toBeLessThanOrEqual(190);
+	});
+});
+
+describe('wall drag', () => {
+	// 300 × 200 × 200 container.
+	it('turns a move along a wall into a floor offset', () => {
+		expect(alongWall('BACK', 30)).toEqual({ dx: 30, dy: 0 });
+		expect(alongWall('FRONT', 30)).toEqual({ dx: -30, dy: 0 });
+		expect(alongWall('LEFT', 30)).toEqual({ dx: 0, dy: -30 });
+		expect(alongWall('RIGHT', 30)).toEqual({ dx: 0, dy: 30 });
+	});
+
+	it('carries the units resting on the dragged one, not those below or beside', () => {
+		const floor = box('f', 0, 0);
+		const middle = box('m', 0, 0, 40);
+		const top = box('t', 10, 0, 80);
+		const beside = box('b', 100, 0);
+		const all = [floor, middle, top, beside];
+		expect(carriedUnits(middle, all).map((unit) => unit.id)).toEqual(['m', 't']);
+		expect(carriedUnits(floor, all).map((unit) => unit.id)).toEqual(['f', 'm', 't']);
+	});
+
+	it('slides along a side wall and keeps the distance from it', () => {
+		// Against the right wall (x = 240..300), y 50..90: right means towards the front (y grows).
+		const unit = box('a', 240, 50);
+		const move = wallMove('RIGHT', [unit], [unit], container, 35, 0);
+		expect(move.units[0]).toMatchObject({ posXCm: 240, posYCm: 85, posZCm: 0 });
+		expect(move.shift).toEqual({ along: 35, up: 0 });
+		expect(move.problem).toBeNull();
+		const left = box('l', 0, 50);
+		expect(wallMove('LEFT', [left], [left], container, 35, 0).units[0]).toMatchObject({
+			posXCm: 0,
+			posYCm: 15
+		});
+	});
+
+	it('lands on the surface nearest to the drop, or says why it cannot', () => {
+		const a = box('a', 0, 0);
+		const b = box('b', 100, 0);
+		const lifted = wallMove('BACK', [a], [a, b], container, 100, 45);
+		expect(lifted.units[0]).toMatchObject({ posXCm: 100, posZCm: 40 });
+		expect(lifted.problem).toBeNull();
+		expect(wallMove('BACK', [a], [a, b], container, 100, 5).problem).toBe('OVERLAP');
+		const onTop = box('c', 100, 0, 40);
+		// Kept at the same height: from the top of b onto the top of a. Lowered: a is in the way.
+		expect(wallMove('BACK', [onTop], [a, b, onTop], container, -100, 0).units[0]).toMatchObject({
+			posXCm: 0,
+			posZCm: 40
+		});
+		expect(wallMove('BACK', [onTop], [a, b, onTop], container, -100, -40).problem).toBe('OVERLAP');
+	});
+
+	it('stops at the door strip', () => {
+		const unit = box('a', 240, 100);
+		const move = wallMove('RIGHT', [unit], [unit], { ...container, doorSide: 'FRONT' }, 200, 0);
+		expect(move.units[0].posYCm).toBe(150);
+		expect(move.problem).toBeNull();
 	});
 });

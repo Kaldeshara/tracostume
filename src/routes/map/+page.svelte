@@ -321,26 +321,10 @@
 		whole = stack.length > 1;
 	}
 
-	/** Units a move applies to: the whole stack, or the selected unit alone. */
-	const moving = () =>
-		whole || selectedStack.length === 1 ? selectedStack : selectedUnit ? [selectedUnit] : [];
-
 	const actions: PanelActions = {
 		selectUnit(id, wholeStack = false) {
 			selectedId = id;
 			whole = wholeStack;
-		},
-		moveBy(dx, dy) {
-			const units = moving();
-			if (!units.length) return;
-			commit(
-				units.map(geometryOf),
-				units.map((unit) => ({
-					...geometryOf(unit),
-					posXCm: unit.posXCm + dx,
-					posYCm: unit.posYCm + dy
-				}))
-			);
 		},
 		turn() {
 			if (!selectedUnit) return;
@@ -749,10 +733,12 @@
 						{matches}
 						{selectedId}
 						label={m.map_wall_label({ wall: wallName(view) })}
+						editable={data.editable}
 						onselect={(unit) => {
 							selectedId = unit?.id ?? null;
 							whole = false;
 						}}
+						onmove={(before, after) => commit(before.map(geometryOf), after.map(geometryOf))}
 					/>
 				{/key}
 			{/if}

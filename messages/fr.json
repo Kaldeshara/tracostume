@@ -443,8 +443,7 @@
 	],
 	"map_delete_unit": "Supprimer",
 	"map_door": "Porte",
-	"map_fine": "Pas de 1 cm",
-	"map_help_editable": "Touchez un rangement ou une pile pour la voir. Pour déplacer une pile, faites-la glisser (sur téléphone, appuyez une seconde avant de glisser) ; elle se colle aux murs et aux voisins. Les flèches du panneau font la même chose sans glisser.",
+	"map_help_editable": "Touchez un rangement ou une pile pour la voir. Pour en déplacer un, faites-le glisser sur le plan ou sur un mur (sur téléphone, appuyez un instant avant de glisser) : sur le plan, une pile se colle aux murs et aux voisins ; sur un mur, faites glisser un rangement le long du mur, posez-le sur un autre ou remettez-le au sol.",
 	"map_help_readonly": "Touchez un rangement pour voir ce qu'il contient. Deux doigts pour zoomer, un doigt pour vous déplacer.",
 	"map_layout_warnings": [
 		{
@@ -456,11 +455,6 @@
 			}
 		}
 	],
-	"map_move": "Déplacer",
-	"map_move_back": "Déplacer vers le fond",
-	"map_move_front": "Déplacer vers l'avant",
-	"map_move_left": "Déplacer vers la gauche",
-	"map_move_right": "Déplacer vers la droite",
 	"map_none_placed": "Aucun rangement n'est encore placé dans le container.",
 	"map_not_measured": "Les dimensions du container ne sont pas renseignées : un container de 20 pieds (590 × 235 × 239 cm) est affiché.",
 	"map_not_placed_one": "pas encore placé",
