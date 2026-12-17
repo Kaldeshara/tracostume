@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BoxKind } from '../generated/prisma/enums';
 import {
+	alignmentGuides,
 	alongWall,
 	carriedUnits,
 	footprintOf,
@@ -192,6 +193,21 @@ describe('snapFloorPosition', () => {
 			posXCm: 66,
 			posYCm: 100
 		});
+	});
+	it('lines up edges and centres with a unit at the same height, however far', () => {
+		// b: x 100–160, y 0–40. a (60 × 40) dragged far in front of it, 6 cm off each line.
+		const b = box('b', 100, 0);
+		expect(snapFloorPosition(box('a', 106, 120), [b], container).posXCm).toBe(100);
+		expect(snapFloorPosition(box('a', 94, 120), [b], container).posXCm).toBe(100);
+		// Narrower unit (30 wide): centre on 130, right edge on 160.
+		expect(snapFloorPosition(box('a', 111, 120, 0, 30), [b], container).posXCm).toBe(115);
+		expect(snapFloorPosition(box('a', 126, 120, 0, 30), [b], container).posXCm).toBe(130);
+		// Beside it, 150 cm away: front edges in line.
+		expect(snapFloorPosition(box('a', 220, 7), [box('c', 0, 0)], container).posYCm).toBe(0);
+		// Not with a unit on a shelf above.
+		expect(snapFloorPosition(box('a', 106, 120), [box('b', 100, 0, 100)], container).posXCm).toBe(
+			106
+		);
 	});
 	it('keeps the unit inside the container', () => {
 		expect(snapFloorPosition(box('a', 290, -30), [], container)).toEqual({
@@ -392,5 +408,29 @@ describe('wall drag', () => {
 		const move = wallMove('RIGHT', [unit], [unit], { ...container, doorSide: 'FRONT' }, 200, 0);
 		expect(move.units[0].posYCm).toBe(150);
 		expect(move.problem).toBeNull();
+	});
+});
+
+describe('alignmentGuides', () => {
+	it('draws one line per shared edge or centre, across both units', () => {
+		const b = box('b', 100, 0);
+		expect(alignmentGuides(box('a', 100, 120), [b])).toEqual([
+			{ axis: 'x', at: 100, from: 0, to: 160 },
+			{ axis: 'x', at: 130, from: 0, to: 160 },
+			{ axis: 'x', at: 160, from: 0, to: 160 }
+		]);
+		expect(alignmentGuides(box('a', 115, 120, 0, 30), [b])).toEqual([
+			{ axis: 'x', at: 130, from: 0, to: 160 }
+		]);
+		expect(alignmentGuides(box('a', 200, 0), [b, box('c', 0, 0)])).toEqual([
+			{ axis: 'y', at: 0, from: 0, to: 260 },
+			{ axis: 'y', at: 20, from: 0, to: 260 },
+			{ axis: 'y', at: 40, from: 0, to: 260 }
+		]);
+	});
+
+	it('ignores units at another height and units out of line', () => {
+		expect(alignmentGuides(box('a', 100, 120), [box('b', 100, 0, 100)])).toEqual([]);
+		expect(alignmentGuides(box('a', 103, 120), [box('b', 100, 0)])).toEqual([]);
 	});
 });

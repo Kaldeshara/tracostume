@@ -244,9 +244,20 @@ export function footprintOf(units: Placed[]) {
 	};
 }
 
+/** Other units whose height range meets `unit`'s: the ones it can touch or line up with. */
+function sameLevelAs(unit: Placed, others: Placed[]) {
+	return others.filter(
+		(other) =>
+			other.id !== unit.id &&
+			unit.posZCm < other.posZCm + other.heightCm &&
+			other.posZCm < unit.posZCm + unit.heightCm
+	);
+}
+
 /**
- * Snaps a floor position to the walls and to the edges of neighbouring units at the same height,
- * within `threshold` cm, then keeps the unit on the usable floor (inside, clear of the door).
+ * Snaps a floor position, within `threshold` cm, to the walls, against the sides of neighbouring
+ * units, and in line with the left edge, centre or right edge (front, centre, back) of any unit at
+ * the same height, however far; then keeps the unit on the usable floor (inside, clear of the door).
  */
 export function snapFloorPosition(
 	unit: Placed,
@@ -254,12 +265,7 @@ export function snapFloorPosition(
 	container: ContainerSize,
 	threshold = 10
 ) {
-	const sameLevel = others.filter(
-		(other) =>
-			other.id !== unit.id &&
-			unit.posZCm < other.posZCm + other.heightCm &&
-			other.posZCm < unit.posZCm + unit.heightCm
-	);
+	const sameLevel = sameLevelAs(unit, others);
 	const near = (a0: number, a1: number, b0: number, b1: number) =>
 		a0 < b1 + threshold && b0 < a1 + threshold;
 	const snapAxis = (value: number, candidates: number[]) => {
@@ -278,16 +284,64 @@ export function snapFloorPosition(
 	const xCandidates = [range.minX, range.maxX];
 	const yCandidates = [range.minY, range.maxY];
 	for (const other of sameLevel) {
+		// Against its sides, when the two are next to each other.
 		if (near(unit.posYCm, unit.posYCm + unit.depthCm, other.posYCm, other.posYCm + other.depthCm))
-			xCandidates.push(other.posXCm + other.widthCm, other.posXCm - unit.widthCm, other.posXCm);
+			xCandidates.push(other.posXCm + other.widthCm, other.posXCm - unit.widthCm);
 		if (near(unit.posXCm, unit.posXCm + unit.widthCm, other.posXCm, other.posXCm + other.widthCm))
-			yCandidates.push(other.posYCm + other.depthCm, other.posYCm - unit.depthCm, other.posYCm);
+			yCandidates.push(other.posYCm + other.depthCm, other.posYCm - unit.depthCm);
+		// In line with it, at any distance.
+		xCandidates.push(
+			other.posXCm,
+			other.posXCm + other.widthCm / 2 - unit.widthCm / 2,
+			other.posXCm + other.widthCm - unit.widthCm
+		);
+		yCandidates.push(
+			other.posYCm,
+			other.posYCm + other.depthCm / 2 - unit.depthCm / 2,
+			other.posYCm + other.depthCm - unit.depthCm
+		);
 	}
 	const clamp = (value: number, min: number, max: number) => Math.min(Math.max(min, value), max);
 	return {
 		posXCm: clamp(Math.round(snapAxis(unit.posXCm, xCandidates)), range.minX, range.maxX),
 		posYCm: clamp(Math.round(snapAxis(unit.posYCm, yCandidates)), range.minY, range.maxY)
 	};
+}
+
+/** A line on the plan showing that a unit is in line with another: `at` on `axis`, `from`–`to` across. */
+export type Guide = { axis: 'x' | 'y'; at: number; from: number; to: number };
+
+/**
+ * Guides for the edges and centres `unit` shares with units at the same height (left with left,
+ * centre with centre, right with right; same for front and back), each spanning both units.
+ */
+export function alignmentGuides(unit: Placed, others: Placed[]): Guide[] {
+	const lines = (start: number, size: number) => [start, start + size / 2, start + size];
+	const guides = new Map<string, Guide>();
+	const add = (axis: Guide['axis'], at: number, from: number, to: number) => {
+		const key = `${axis}${at}`;
+		const known = guides.get(key);
+		guides.set(key, {
+			axis,
+			at,
+			from: Math.min(from, known?.from ?? from),
+			to: Math.max(to, known?.to ?? to)
+		});
+	};
+	const same = (a: number, b: number) => Math.abs(a - b) < 0.5;
+	for (const other of sameLevelAs(unit, others)) {
+		const unitX = lines(unit.posXCm, unit.widthCm);
+		const otherX = lines(other.posXCm, other.widthCm);
+		const unitY = lines(unit.posYCm, unit.depthCm);
+		const otherY = lines(other.posYCm, other.depthCm);
+		const spanY = [Math.min(unit.posYCm, other.posYCm), Math.max(unitY[2], otherY[2])];
+		const spanX = [Math.min(unit.posXCm, other.posXCm), Math.max(unitX[2], otherX[2])];
+		for (let i = 0; i < 3; i++) {
+			if (same(unitX[i], otherX[i])) add('x', otherX[i], spanY[0], spanY[1]);
+			if (same(unitY[i], otherY[i])) add('y', otherY[i], spanX[0], spanX[1]);
+		}
+	}
+	return [...guides.values()];
 }
 
 /** A quarter turn: width and depth swap around the unit's centre, kept inside the usable floor. */

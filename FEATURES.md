@@ -10,7 +10,7 @@
 - Selection: "where are they?" grouped by box and borrower, bulk actions
 - Loans with due dates, overdue badges, reminder text messages
 - Natural-language search (local embedding model), identical pieces grouped in the gallery
-- Container map: plan from above and one view per wall, storage units of several kinds (boxes,
+- Container map: plan from above, one view per wall (not the door's) and an optional 3D view, storage units of several kinds (boxes,
   bags, clothes rails), drag, turn and stack them with layout rules checked on the server, undo,
   search, highlight where selected pieces are, print
 - Costume sets and show lists, loaded into the selection for bulk actions

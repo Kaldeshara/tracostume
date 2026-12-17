@@ -35,11 +35,13 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { kindLabel } from '#lib/format.ts';
 	import {
+		alignmentGuides,
 		footprintOf,
 		placementProblem,
 		snapFloorPosition,
 		stacksOf,
-		type ContainerSize
+		type ContainerSize,
+		type Guide
 	} from '#lib/map.ts';
 	import { PanZoom } from '#lib/pan-zoom.svelte.ts';
 	import KindIcon from './KindIcon.svelte';
@@ -117,7 +119,7 @@
 	const stacks = $derived(stacksOf(units));
 	const stackOf = (key: string) => stacks.find((stack) => stack[0].id === key) ?? null;
 
-	type Drag = { key: string; dx: number; dy: number; invalid: boolean };
+	type Drag = { key: string; dx: number; dy: number; invalid: boolean; guides: Guide[] };
 	let drag = $state<Drag | null>(null);
 
 	type Gesture = {
@@ -142,19 +144,16 @@
 		const area = footprintOf(stack);
 		const bottom = Math.min(...stack.map((unit) => unit.posZCm));
 		const top = Math.max(...stack.map((unit) => unit.posZCm + unit.heightCm));
-		const snapped = snapFloorPosition(
-			{
-				id: '\u0000drag',
-				kind: 'OTHER',
-				...area,
-				posXCm: area.posXCm + rawDx,
-				posYCm: area.posYCm + rawDy,
-				posZCm: bottom,
-				heightCm: top - bottom
-			},
-			others,
-			container
-		);
+		const dragged = {
+			id: '\u0000drag',
+			kind: 'OTHER' as const,
+			...area,
+			posXCm: area.posXCm + rawDx,
+			posYCm: area.posYCm + rawDy,
+			posZCm: bottom,
+			heightCm: top - bottom
+		};
+		const snapped = snapFloorPosition(dragged, others, container);
 		const dx = snapped.posXCm - area.posXCm;
 		const dy = snapped.posYCm - area.posYCm;
 		const moved = stack.map((unit) => ({
@@ -164,7 +163,8 @@
 		}));
 		const all = [...others, ...moved];
 		const invalid = moved.some((unit) => placementProblem(unit, all, container) !== null);
-		return { key, dx, dy, invalid };
+		const guides = alignmentGuides({ ...dragged, ...snapped }, others);
+		return { key, dx, dy, invalid, guides };
 	}
 
 	function stackKeyAt(target: EventTarget | null) {
@@ -476,5 +476,19 @@
 				>
 			{/if}
 		</g>
+	{/each}
+
+	<!-- While dragging: the edges and centres lined up with other units. -->
+	{#each drag?.guides ?? [] as guide (`${guide.axis}${guide.at}`)}
+		<line
+			x1={guide.axis === 'x' ? guide.at : guide.from}
+			y1={guide.axis === 'x' ? guide.from : guide.at}
+			x2={guide.axis === 'x' ? guide.at : guide.to}
+			y2={guide.axis === 'x' ? guide.to : guide.at}
+			class="pointer-events-none stroke-fuchsia-600"
+			stroke-width="1.5"
+			stroke-dasharray="5 4"
+			vector-effect="non-scaling-stroke"
+		/>
 	{/each}
 </svg>

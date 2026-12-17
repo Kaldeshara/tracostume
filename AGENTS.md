@@ -44,12 +44,16 @@ before relying on SvelteKit 2 habits. Differences met so far:
 - The selection (`#lib/selection.svelte.ts`) is browser-only state: never mutate it during SSR.
 - The container map is inline SVG: `PlanView.svelte` (from above, stacks, dragging) and
   `WallView.svelte` (one wall from inside), zoomed by changing the `viewBox` (`#lib/pan-zoom.svelte.ts`).
+  A third, optional tab is the three.js `ContainerMap.svelte` (3D, loaded on demand, never the default);
+  its drags go through the same page `ondrop` as the plan.
   Units are cm; box positions are the back-left-bottom corner from the container's back-left floor
   corner (x = width, y = depth, z = height; FRONT = y max, the door side is a container setting).
   Nothing stands against the door wall (a `DOOR_CLEARANCE_CM` strip, problem `BLOCKS_DOOR`), so it
   has no wall view (`storageWalls`).
   Units move only by dragging: a stack on the plan, or on a wall view a unit with what rests on it
   (`carriedUnits`), slid along the wall and dropped on the nearest surface (`wallMove`).
+  While dragging on the plan, units snap to walls, sides, and edges or centres of units at the same
+  height at any distance (`snapFloorPosition`), and dashed lines show what lines up (`alignmentGuides`).
   Each `Box` has a `kind` (plastic box, cardboard box, canvas bag, clothes rail, other) that drives
   its look. Layout rules (placement problems, snapping, stacks, wall projection, restack, free spots)
   are pure functions in `src/lib/map.ts` with tests, used by the page and again by the server:

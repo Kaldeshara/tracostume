@@ -18,6 +18,7 @@ const PAGES = [
 	'/labels?all=units',
 	'/map',
 	'/map?view=back',
+	'/map?view=3d',
 	'/account',
 	'/users'
 ];

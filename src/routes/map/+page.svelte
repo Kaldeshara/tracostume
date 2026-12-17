@@ -30,13 +30,14 @@
 	import FilterSheet from '#lib/components/FilterSheet.svelte';
 	import PlanView, { type MapUnit } from '#lib/components/PlanView.svelte';
 	import WallView from '#lib/components/WallView.svelte';
+	import ContainerMap from '#lib/components/ContainerMap.svelte';
 	import MapUnitPanel, { type PanelActions } from '#lib/components/MapUnitPanel.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	type Box = (typeof data.boxes)[number];
-	type View = 'plan' | Wall;
+	type View = 'plan' | '3d' | Wall;
 
 	// Local copies: changes show at once and are saved in the background (reverted on refusal).
 	// svelte-ignore state_referenced_locally
@@ -52,19 +53,21 @@
 		measured = data.measured;
 	});
 
-	// The door wall has no view: nothing stands against it.
+	// The plan first (the default), the walls but the door's (nothing stands against it), then 3D.
 	const walls = $derived(storageWalls(container.doorSide));
-	const views = $derived<View[]>(['plan', ...walls]);
+	const views = $derived<View[]>(['plan', ...walls, '3d']);
 	const initialView = page.url.searchParams.get('view')?.toUpperCase();
 	// svelte-ignore state_referenced_locally
 	let view = $state<View>(
-		initialView && (storageWalls(data.container.doorSide) as string[]).includes(initialView)
-			? (initialView as Wall)
-			: 'plan'
+		initialView === '3D'
+			? '3d'
+			: initialView && (storageWalls(data.container.doorSide) as string[]).includes(initialView)
+				? (initialView as Wall)
+				: 'plan'
 	);
 	// Back to the plan when the door is moved onto the wall being shown.
 	$effect(() => {
-		if (view !== 'plan' && !walls.includes(view)) view = 'plan';
+		if (view !== 'plan' && view !== '3d' && !walls.includes(view)) view = 'plan';
 	});
 	let query = $state(page.url.searchParams.get('q') ?? '');
 	// svelte-ignore state_referenced_locally
@@ -141,7 +144,8 @@
 					RIGHT: m.map_wall_right,
 					FRONT: m.map_wall_front
 				}[wall]();
-	const viewName = (value: View) => (value === 'plan' ? m.map_view_plan() : wallName(value));
+	const viewName = (value: View) =>
+		value === 'plan' ? m.map_view_plan() : value === '3d' ? m.map_view_3d() : wallName(value);
 
 	// Keep the view and the search in the address, so they survive a reload and can be shared.
 	let mounted = $state(false);
@@ -308,6 +312,15 @@
 			}
 		}
 		show('error', problemText(firstProblem));
+	}
+
+	/** A unit dragged on the 3D floor: its whole stack moves, with the same rules as the plan. */
+	function moveIn3d(id: string, position: { posXCm: number; posYCm: number }) {
+		const unit = placed.find((other) => other.id === id);
+		const stack = stacks.find((other) => other.some((member) => member.id === id));
+		if (!unit || !stack) return;
+		whole = stack.length > 1;
+		ondrop(stack, position.posXCm - unit.posXCm, position.posYCm - unit.posYCm);
 	}
 
 	function select(stack: MapUnit[] | null) {
@@ -595,7 +608,8 @@
 		editingContainer = false;
 	}
 
-	const zoomTarget = () => (view === 'plan' ? planView : wallView);
+	// The 3D view zooms with its own controls (wheel, pinch).
+	const zoomTarget = () => (view === 'plan' ? planView : view === '3d' ? undefined : wallView);
 
 	// What a print shows: the current view with the list of units, or every wall on its own page.
 	let printing = $state<'view' | 'walls' | null>(null);
@@ -721,6 +735,15 @@
 					onselect={select}
 					{ondrop}
 				/>
+			{:else if view === '3d'}
+				<ContainerMap
+					{container}
+					boxes={placed}
+					highlighted={data.highlighted}
+					bind:selectedId
+					editable={data.editable}
+					onmove={moveIn3d}
+				/>
 			{:else}
 				{#key view}
 					<WallView
@@ -764,7 +787,10 @@
 				</div>
 			{/if}
 
-			<div class="no-print absolute right-2 bottom-2 z-10 flex flex-col gap-2">
+			<div
+				class="no-print absolute right-2 bottom-2 z-10 flex flex-col gap-2"
+				class:hidden={view === '3d'}
+			>
 				<button
 					type="button"
 					class="btn h-11 w-11 bg-white px-0 shadow-sm"
