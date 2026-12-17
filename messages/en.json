@@ -24,7 +24,7 @@
 	"box_delete": "Delete box",
 	"box_delete_confirm": "Delete this box permanently?",
 	"box_delete_not_empty": "Empty the box before deleting it.",
-	"box_dimensions": "Size and position (for the 3D view)",
+	"box_dimensions": "Size and position (for the container map)",
 	"box_dimensions_hint": "In centimetres. Position measured from the back-left corner of the container, at floor level.",
 	"box_empty": "This box is empty.",
 	"box_item_count": [
@@ -145,7 +145,7 @@
 	"condition_to_repair": "To repair",
 	"condition_to_wash": "To wash",
 	"contact_none": "None (returned straight to the container)",
-	"container_dimensions_hint": "Inside dimensions in centimetres, used for the 3D map.",
+	"container_dimensions_hint": "Inside dimensions in centimetres, used for the map.",
 	"door_back": "Back",
 	"door_front": "Front",
 	"door_left": "Left",
@@ -427,25 +427,94 @@
 	"login_submit": "Sign in",
 	"login_title": "Sign in",
 	"login_too_many": "Too many failed attempts. Try again in {minutes} min.",
-	"map_add": "Add",
+	"map_add_kind": "What kind of storage unit?",
 	"map_add_unit": "Add a storage unit",
-	"map_back": "Back",
-	"map_container_edit": "Edit the container",
-	"map_container_settings": "Container",
+	"map_added": "“{label}” added: move it to where it stands.",
 	"map_delete_confirm": "Delete this storage unit? It must be empty.",
-	"map_delete_not_empty": "Not possible: it still holds pieces.",
+	"map_delete_not_empty_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Not possible: it still holds {count} piece. Store it elsewhere first.",
+				"countPlural=other": "Not possible: it still holds {count} pieces. Store them elsewhere first."
+			}
+		}
+	],
 	"map_delete_unit": "Delete",
 	"map_door": "Door",
-	"map_help_editable": "Tap a storage unit to select it, drag it to move it: it rests on whatever is below (floor, box or shelf). One finger turns the view, two fingers zoom.",
-	"map_help_readonly": "Tap a box to see what is in it. One finger turns the view, two fingers zoom.",
+	"map_fine": "1 cm steps",
+	"map_help_editable": "Tap a storage unit or a stack to see it. To move a stack, drag it (on a phone, press for a second before dragging); it sticks to the walls and its neighbours. The arrows in the panel do the same without dragging.",
+	"map_help_readonly": "Tap a storage unit to see what is in it. Two fingers to zoom, one finger to move around.",
+	"map_layout_warnings": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} storage unit overlaps another or sticks out of the container: move it.",
+				"countPlural=other": "{count} storage units overlap or stick out of the container: move them."
+			}
+		}
+	],
+	"map_move": "Move",
+	"map_move_back": "Move towards the back",
+	"map_move_front": "Move towards the front",
+	"map_move_left": "Move left",
+	"map_move_right": "Move right",
 	"map_none_placed": "No storage unit has been placed in the container yet.",
 	"map_not_measured": "The container's dimensions are not set: a 20 ft container (590 × 235 × 239 cm) is shown.",
+	"map_not_placed_one": "not placed yet",
+	"map_not_shown_lent": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} piece is lent, so in no storage unit.",
+				"countPlural=other": "{count} pieces are lent, so in no storage unit."
+			}
+		}
+	],
+	"map_not_shown_unstored": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} piece is not stored anywhere.",
+				"countPlural=other": "{count} pieces are not stored anywhere."
+			}
+		}
+	],
 	"map_nothing_selected": "No storage unit selected.",
-	"map_open": "See in the container",
-	"map_open_box": "Open box",
+	"map_open": "See on the map",
+	"map_open_box": "Open",
 	"map_place": "Place",
+	"map_plan_label": "Container seen from above",
+	"map_print": "Print",
+	"map_print_walls": "Print the walls",
+	"map_problem_blocks_door": "It would block the door: keep the door wall clear.",
+	"map_problem_forbidden": "You cannot change the map.",
+	"map_problem_full": "No free space left in the container.",
+	"map_problem_not_supported": "It would float: put it on the floor or on another storage unit.",
+	"map_problem_out_of_bounds": "It does not fit in the container there.",
+	"map_problem_overlap": "Another storage unit is already there.",
+	"map_problem_rack_stacked": "A clothes rail stays on the floor, and nothing goes on top of it.",
+	"map_problem_units_above": "Other storage units rest on it: move them first.",
+	"map_put_on": "Put on…",
+	"map_put_on_top": "Put on top",
+	"map_put_on_top_confirm": "Put it on top of “{label}”?",
 	"map_save_error": "Could not save, try again.",
-	"map_saving": "Saving…",
+	"map_search_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} storage unit found",
+				"countPlural=other": "{count} storage units found"
+			}
+		}
+	],
+	"map_search_none": "No storage unit matches.",
+	"map_search_placeholder": "Find a storage unit…",
 	"map_selected_items_here": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
@@ -456,15 +525,43 @@
 			}
 		}
 	],
-	"map_set_dimensions": "Set the dimensions",
-	"map_stack": "Re-rest",
+	"map_size": "Size (cm)",
+	"map_stack_down": "Move down",
+	"map_stack_help": "From top to bottom. Tap one to see it.",
+	"map_stack_position": "{position} of {count} from the bottom",
+	"map_stack_units": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} storage unit",
+				"countPlural=other": "Stack of {count} storage units"
+			}
+		}
+	],
+	"map_stack_up": "Move up",
+	"map_stale": "Another keeper had just changed the map: it was reloaded.",
 	"map_title": "Container map",
+	"map_to_floor": "Move to the floor",
+	"map_turn": "Quarter turn",
+	"map_undo": "Undo",
+	"map_undone": "Change undone.",
 	"map_unplace": "Remove from map",
 	"map_unplaced": "Storage units not placed yet",
-	"map_view_3d": "3D",
-	"map_view_front": "Front",
-	"map_view_top": "Top",
+	"map_view_plan": "Plan",
+	"map_views": "Container views",
+	"map_wall_back": "Back",
+	"map_wall_door": "Door side",
+	"map_wall_empty": "Nothing against this wall.",
+	"map_wall_front": "Front",
+	"map_wall_label": "{wall} wall seen from inside",
+	"map_wall_left": "Left",
+	"map_wall_right": "Right",
+	"map_whole_stack": "Whole stack",
 	"map_your_items": "Your items are in:",
+	"map_zoom_fit": "Show all",
+	"map_zoom_in": "Zoom in",
+	"map_zoom_out": "Zoom out",
 	"movement_checked_out": "Checked out",
 	"movement_collected": "Collected by the choreographer",
 	"movement_condition_changed": "Condition changed",
@@ -488,7 +585,7 @@
 	"nav_logout": "Sign out",
 	"nav_main": "Main navigation",
 	"nav_management": "Management",
-	"nav_map": "3D map",
+	"nav_map": "Map",
 	"nav_open_menu": "Open the menu of {name}",
 	"nav_scan": "Scan",
 	"nav_users": "Members",

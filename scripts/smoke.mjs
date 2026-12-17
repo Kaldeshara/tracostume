@@ -17,6 +17,7 @@ const PAGES = [
 	'/q/B-ROB1',
 	'/labels?all=units',
 	'/map',
+	'/map?view=back',
 	'/account',
 	'/users'
 ];

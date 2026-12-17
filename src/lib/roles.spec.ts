@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { canCheckOut, canManageStock, canOpenPage, canSeeLists } from './roles';
+import {
+	canCheckOut,
+	canEditLayout,
+	canManageStock,
+	canOpenPage,
+	canRemoveUnit,
+	canSeeLists,
+	ROLES
+} from './roles';
 
 describe('canOpenPage', () => {
 	it('opens a single unit to every member, since anyone can scan its label', () => {
@@ -44,5 +52,21 @@ describe('unit actions', () => {
 		expect(canCheckOut('CHOREOGRAPHER')).toBe(true);
 		expect(canCheckOut('DANCER')).toBe(false);
 		expect(canManageStock('REPAIRER')).toBe(false);
+	});
+});
+
+describe('container map', () => {
+	it('lets keepers and above arrange the layout, and only admins remove units', () => {
+		const editors = ROLES.filter((role) => canEditLayout(role));
+		expect(editors).toEqual(['KEEPER', 'ADMIN', 'OWNER']);
+		const removers = ROLES.filter((role) => canRemoveUnit(role));
+		expect(removers).toEqual(['ADMIN', 'OWNER']);
+		expect(canEditLayout(null)).toBe(false);
+		expect(canRemoveUnit(undefined)).toBe(false);
+	});
+	it('opens the map to those who see the container only', () => {
+		expect(canOpenPage('CHOREOGRAPHER', '/map')).toBe(true);
+		expect(canOpenPage('DANCER', '/map')).toBe(false);
+		expect(canOpenPage('DANCER', '/map/stacks')).toBe(false);
 	});
 });

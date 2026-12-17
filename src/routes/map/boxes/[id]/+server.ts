@@ -2,42 +2,42 @@ import { error, json } from '@sveltejs/kit';
 import { z } from 'zod';
 import type { RequestHandler } from './$types';
 import type { BoxKind } from '../../../../generated/prisma/enums';
-import { requireRole } from '#lib/server/auth.ts';
+import { requireCapability } from '#lib/server/auth.ts';
+import { canEditLayout, canRemoveUnit } from '#lib/roles.ts';
 import { prisma } from '#lib/server/db.ts';
 import { BOX_KINDS } from '#lib/map.ts';
 
-const cm = z.number().int().min(0).max(100000);
-
-// Edits made on the 3D map: geometry, kind and label of a storage unit.
+// Name and kind of a storage unit, edited on the container map, or taking it off the map.
+// Positions and sizes go through PUT /map/layout, which checks the layout rules.
 const schema = z
 	.object({
 		label: z.string().trim().min(1).max(200),
 		kind: z.enum(BOX_KINDS as [BoxKind, ...BoxKind[]]),
-		posXCm: cm.nullable(),
-		posYCm: cm.nullable(),
-		posZCm: cm.nullable(),
-		widthCm: cm.nullable(),
-		depthCm: cm.nullable(),
-		heightCm: cm.nullable()
+		unplace: z.literal(true)
 	})
 	.partial();
 
 export const PUT: RequestHandler = async (event) => {
-	requireRole(event, 'KEEPER');
+	requireCapability(event, canEditLayout);
 	const parsed = schema.safeParse(await event.request.json().catch(() => null));
 	if (!parsed.success) error(400, 'Invalid box data');
 
 	const box = await prisma.box.findUnique({ where: { id: event.params.id }, select: { id: true } });
 	if (!box) error(404);
 
-	await prisma.box.update({ where: { id: box.id }, data: parsed.data });
-	return json({ ok: true });
+	const { unplace, ...data } = parsed.data;
+	const updated = await prisma.box.update({
+		where: { id: box.id },
+		data: unplace ? { ...data, posXCm: null, posYCm: null, posZCm: null } : data,
+		select: { updatedAt: true }
+	});
+	return json({ ok: true, updatedAt: updated.updatedAt.toISOString() });
 };
 
 export const DELETE: RequestHandler = async (event) => {
-	requireRole(event, 'ADMIN');
+	requireCapability(event, canRemoveUnit);
 	const count = await prisma.item.count({ where: { boxId: event.params.id } });
-	if (count > 0) error(409, 'Box is not empty');
+	if (count > 0) return json({ count }, { status: 409 });
 	await prisma.box.delete({ where: { id: event.params.id } });
 	return json({ ok: true });
 };

@@ -14,7 +14,7 @@ what goes in and out of the container and who has it.
 - **Photos:** S3-compatible bucket (Railway) in production, local disk in development
 - **QR codes:** generated with `qrcode`; scanned with the browser `BarcodeDetector` API, with a
   WebAssembly fallback (`barcode-detector` + `zxing-wasm`) for iPhones
-- **3D map:** [Three.js](https://threejs.org/) (`src/lib/components/ContainerMap.svelte`), loaded only on the map page
+- **Container map:** inline SVG (`PlanView.svelte`, `WallView.svelte`), no drawing library
 - **Semantic search:** `multilingual-e5-small` through [transformers.js](https://huggingface.co/docs/transformers.js)
   on the server CPU; the model (130 MB) is downloaded to `MODELS_DIR` on first start and needs
   about 500 MB of RAM
@@ -39,12 +39,15 @@ what goes in and out of the container and who has it.
   stored nowhere; returning closes the loan) and **check the contents** (lower the count of what is
   not found: those pieces become lost, and the check is recorded). Every member can open a unit;
   dancers see its contents, repairers only the pieces needing care.
-- **3D map** (`/map`) — the container drawn with Three.js (corrugated walls seen from inside, plywood
-  floor, door on the side you choose) with the storage units inside: plastic boxes, cardboard boxes,
-  canvas bags, clothes rails, or other. Keepers add units, drag them (5 cm snapping; a unit rests on
-  whatever is below it), set sizes, and edit the container's name, inside dimensions and door side.
-  Opened from a selection, it highlights the units holding the selected pieces. Until the container
-  is measured, a 20 ft container is assumed.
+- **Container map** (`/map`) — a plan of the container seen from above, with the door, every
+  storage unit (plastic box, cardboard box, canvas bag, clothes rail, other) and how many pieces it
+  holds; units sharing floor space show as one stack. A view per wall shows what stands against it
+  from floor to ceiling. Search a unit by name or code; "See on the map" from a piece, a selection
+  or a show list highlights the units holding those pieces. Keepers add units (the kind gives the
+  size, a free spot is found), drag a stack to move it (it snaps to the walls and its neighbours),
+  turn, resize, put a unit on another, reorder a stack, undo, and edit the container's inside
+  dimensions and door side; every move is also possible with buttons. Admins remove empty units.
+  The plan and the walls print. Until the container is measured, a 20 ft container is assumed.
 - **In and out** — keepers check pieces out to a member or anyone else (with a due date and a
   reason), return them to a box, move them, and track their condition (to wash, to repair…).
   Every change is kept in the piece's history.

@@ -42,12 +42,18 @@ before relying on SvelteKit 2 habits. Differences met so far:
   `requireCapability(event, predicate)`. Repairers only see pieces in `REPAIR_CONDITIONS`.
 - All UI text goes through Paraglide (`m.key()`), in both `messages/fr.json` and `messages/en.json`.
 - The selection (`#lib/selection.svelte.ts`) is browser-only state: never mutate it during SSR.
-- The 3D map (`ContainerMap.svelte`) uses Three.js directly, imported dynamically in `onMount`.
+- The container map is inline SVG: `PlanView.svelte` (from above, stacks, dragging) and
+  `WallView.svelte` (one wall from inside), zoomed by changing the `viewBox` (`#lib/pan-zoom.svelte.ts`).
   Units are cm; box positions are the back-left-bottom corner from the container's back-left floor
   corner (x = width, y = depth, z = height; FRONT = y max, the door side is a container setting).
+  Nothing stands against the door wall (a `DOOR_CLEARANCE_CM` strip, problem `BLOCKS_DOOR`), so it
+  has no wall view (`storageWalls`).
   Each `Box` has a `kind` (plastic box, cardboard box, canvas bag, clothes rail, other) that drives
-  its look; edits go through `PUT /map/boxes/[id]`, `POST /map/boxes` and `PUT /map/container`.
-  Pure geometry helpers (rest levels, free spots, kind defaults) live in `src/lib/map.ts` with tests.
+  its look. Layout rules (placement problems, snapping, stacks, wall projection, restack, free spots)
+  are pure functions in `src/lib/map.ts` with tests, used by the page and again by the server:
+  every geometry change goes through `PUT /map/layout` (validated, one transaction, no `Movement`);
+  name, kind and "not placed" through `PUT /map/boxes/[id]`; new units `POST /map/boxes`; the
+  container `PUT /map/container`. Keepers edit (`canEditLayout`), admins remove (`canRemoveUnit`).
 - Several `ItemPhoto` rows may share one `storageKey` (identical pieces imported from one photo):
   delete stored files only through `src/lib/server/photos.ts`, which checks for other users of the key.
 - Search is hybrid (`src/lib/server/search.ts`): Postgres full-text keywords + semantic

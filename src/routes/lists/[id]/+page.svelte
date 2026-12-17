@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { m } from '#lib/paraglide/messages.js';
 	import { formatDate, toDateInput } from '#lib/format.ts';
-	import { canEditLists } from '#lib/roles.ts';
+	import { canEditLists, canSeeContainer } from '#lib/roles.ts';
 	import { selection } from '#lib/selection.svelte.ts';
 	import ItemCard from '#lib/components/ItemCard.svelte';
 	import type { PageProps } from './$types';
@@ -50,6 +50,9 @@
 	{#if data.items.length}
 		<button type="button" class="btn btn-primary" onclick={selectAll}>{m.lists_select_all()}</button
 		>
+	{/if}
+	{#if inCount && canSeeContainer(data.user?.role)}
+		<a class="btn" href="/map?items={ids.join(',')}">{m.map_open()}</a>
 	{/if}
 	{#if canEdit && toAdd.length}
 		<form method="POST" action="?/addItems" use:enhance>

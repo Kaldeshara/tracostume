@@ -1,13 +1,24 @@
 <script lang="ts">
 	import type { BoxKind } from '../../generated/prisma/enums';
 
-	// Storage unit kinds as line icons (same family as NavIcon), instead of emoji.
-	let { kind, class: className = 'h-5 w-5' }: { kind: BoxKind; class?: string } = $props();
+	// Storage unit kinds as line icons (same family as NavIcon), instead of emoji. Inside another
+	// SVG (the container map), `x`, `y` and `size` place it in the parent's units.
+	let {
+		kind,
+		class: className = 'h-5 w-5',
+		x,
+		y,
+		size
+	}: { kind: BoxKind; class?: string; x?: number; y?: number; size?: number } = $props();
 </script>
 
 <svg
 	viewBox="0 0 24 24"
 	class={className}
+	{x}
+	{y}
+	width={size}
+	height={size}
 	fill="none"
 	stroke="currentColor"
 	stroke-width="2"

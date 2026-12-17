@@ -31,6 +31,12 @@ export function hasRole(role: Role, minimum: 'KEEPER' | 'ADMIN' | 'OWNER') {
 /** Record entries, moves, condition changes; create and edit pieces, boxes and the map. */
 export const canManageStock = (role: Role) => is(role, STOCK);
 
+/** Arrange storage units on the container map: add, move, turn, resize, stack. */
+export const canEditLayout = (role: Role) => is(role, STOCK);
+
+/** Remove an empty storage unit. */
+export const canRemoveUnit = (role: Role) => is(role, ADMINS);
+
 /** Change members' roles. */
 export const canManageUsers = (role: Role) => is(role, ADMINS);
 

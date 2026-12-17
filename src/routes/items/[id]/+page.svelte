@@ -8,7 +8,7 @@
 		isOverdue,
 		movementLabel
 	} from '#lib/format.ts';
-	import { canManageStock, hasRole } from '#lib/roles.ts';
+	import { canManageStock, canSeeContainer, hasRole } from '#lib/roles.ts';
 	import { categoryLabel } from '#lib/categories.ts';
 	import { selection } from '#lib/selection.svelte.ts';
 	import ConditionBadge from '#lib/components/ConditionBadge.svelte';
@@ -118,6 +118,9 @@
 		<div class="card p-4">
 			<h2 class="mb-2 text-sm text-stone-500 uppercase">{m.item_where()}</h2>
 			<Location {item} />
+			{#if item.box && canSeeContainer(data.user?.role)}
+				<a class="btn mt-3" href="/map?box={item.box.id}">{m.map_open()}</a>
+			{/if}
 			{#if item.loan}
 				<dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
 					{#if item.loan.contact}

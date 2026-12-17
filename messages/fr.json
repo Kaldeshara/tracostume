@@ -24,7 +24,7 @@
 	"box_delete": "Supprimer la boîte",
 	"box_delete_confirm": "Supprimer définitivement cette boîte ?",
 	"box_delete_not_empty": "Videz la boîte avant de la supprimer.",
-	"box_dimensions": "Dimensions et position (pour la vue 3D)",
+	"box_dimensions": "Dimensions et position (pour le plan du container)",
 	"box_dimensions_hint": "En centimètres. Position mesurée depuis le coin gauche au fond du container, au sol.",
 	"box_empty": "Cette boîte est vide.",
 	"box_item_count": [
@@ -145,7 +145,7 @@
 	"condition_to_repair": "À réparer",
 	"condition_to_wash": "À laver",
 	"contact_none": "Aucun·e (retour direct au container)",
-	"container_dimensions_hint": "Dimensions intérieures en centimètres, utilisées pour le plan 3D.",
+	"container_dimensions_hint": "Dimensions intérieures en centimètres, utilisées pour le plan.",
 	"door_back": "Au fond",
 	"door_front": "Devant",
 	"door_left": "À gauche",
@@ -427,25 +427,94 @@
 	"login_submit": "Se connecter",
 	"login_title": "Connexion",
 	"login_too_many": "Trop de tentatives échouées. Réessayez dans {minutes} min.",
-	"map_add": "Ajouter",
+	"map_add_kind": "Quel type de rangement ?",
 	"map_add_unit": "Ajouter un rangement",
-	"map_back": "Fond",
-	"map_container_edit": "Modifier le container",
-	"map_container_settings": "Container",
+	"map_added": "« {label} » ajouté : placez-le où il se trouve.",
 	"map_delete_confirm": "Supprimer ce rangement ? Il doit être vide.",
-	"map_delete_not_empty": "Impossible : il contient encore des pièces.",
+	"map_delete_not_empty_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "Impossible : il contient encore {count} pièce. Rangez-la ailleurs d'abord.",
+				"countPlural=other": "Impossible : il contient encore {count} pièces. Rangez-les ailleurs d'abord."
+			}
+		}
+	],
 	"map_delete_unit": "Supprimer",
 	"map_door": "Porte",
-	"map_help_editable": "Touchez un rangement pour le sélectionner, faites-le glisser pour le déplacer : il se pose sur ce qui est dessous (sol, boîte ou étagère). Un doigt fait tourner la vue, deux doigts zooment.",
-	"map_help_readonly": "Touchez une boîte pour voir ce qu'elle contient. Un doigt fait tourner la vue, deux doigts zooment.",
+	"map_fine": "Pas de 1 cm",
+	"map_help_editable": "Touchez un rangement ou une pile pour la voir. Pour déplacer une pile, faites-la glisser (sur téléphone, appuyez une seconde avant de glisser) ; elle se colle aux murs et aux voisins. Les flèches du panneau font la même chose sans glisser.",
+	"map_help_readonly": "Touchez un rangement pour voir ce qu'il contient. Deux doigts pour zoomer, un doigt pour vous déplacer.",
+	"map_layout_warnings": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} rangement chevauche un autre ou dépasse du container : déplacez-le.",
+				"countPlural=other": "{count} rangements se chevauchent ou dépassent du container : déplacez-les."
+			}
+		}
+	],
+	"map_move": "Déplacer",
+	"map_move_back": "Déplacer vers le fond",
+	"map_move_front": "Déplacer vers l'avant",
+	"map_move_left": "Déplacer vers la gauche",
+	"map_move_right": "Déplacer vers la droite",
 	"map_none_placed": "Aucun rangement n'est encore placé dans le container.",
 	"map_not_measured": "Les dimensions du container ne sont pas renseignées : un container de 20 pieds (590 × 235 × 239 cm) est affiché.",
+	"map_not_placed_one": "pas encore placé",
+	"map_not_shown_lent": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} pièce prêtée, donc dans aucun rangement.",
+				"countPlural=other": "{count} pièces prêtées, donc dans aucun rangement."
+			}
+		}
+	],
+	"map_not_shown_unstored": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} pièce n'est rangée nulle part.",
+				"countPlural=other": "{count} pièces ne sont rangées nulle part."
+			}
+		}
+	],
 	"map_nothing_selected": "Aucun rangement sélectionné.",
-	"map_open": "Voir dans le container",
-	"map_open_box": "Ouvrir la boîte",
+	"map_open": "Voir sur le plan",
+	"map_open_box": "Ouvrir",
 	"map_place": "Placer",
+	"map_plan_label": "Container vu du dessus",
+	"map_print": "Imprimer",
+	"map_print_walls": "Imprimer les murs",
+	"map_problem_blocks_door": "Il bloquerait la porte : laissez le mur de la porte dégagé.",
+	"map_problem_forbidden": "Vous ne pouvez pas modifier le plan.",
+	"map_problem_full": "Plus de place libre dans le container.",
+	"map_problem_not_supported": "Il flotterait : posez-le au sol ou sur un autre rangement.",
+	"map_problem_out_of_bounds": "Il ne tient pas dans le container à cet endroit.",
+	"map_problem_overlap": "Un autre rangement est déjà là.",
+	"map_problem_rack_stacked": "Un portant reste au sol, et rien ne se pose dessus.",
+	"map_problem_units_above": "D'autres rangements sont posés dessus : déplacez-les d'abord.",
+	"map_put_on": "Poser sur…",
+	"map_put_on_top": "Poser dessus",
+	"map_put_on_top_confirm": "Poser sur « {label} » ?",
 	"map_save_error": "Impossible d'enregistrer, réessayez.",
-	"map_saving": "Enregistrement…",
+	"map_search_count": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} rangement trouvé",
+				"countPlural=other": "{count} rangements trouvés"
+			}
+		}
+	],
+	"map_search_none": "Aucun rangement ne correspond.",
+	"map_search_placeholder": "Chercher un rangement…",
 	"map_selected_items_here": [
 		{
 			"declarations": ["input count", "local countPlural = count: plural"],
@@ -456,15 +525,43 @@
 			}
 		}
 	],
-	"map_set_dimensions": "Renseigner les dimensions",
-	"map_stack": "Reposer",
+	"map_size": "Dimensions (cm)",
+	"map_stack_down": "Descendre",
+	"map_stack_help": "Du haut vers le bas. Touchez-en un pour le voir.",
+	"map_stack_position": "{position} sur {count} en partant du bas",
+	"map_stack_units": [
+		{
+			"declarations": ["input count", "local countPlural = count: plural"],
+			"selectors": ["countPlural"],
+			"match": {
+				"countPlural=one": "{count} rangement",
+				"countPlural=other": "Pile de {count} rangements"
+			}
+		}
+	],
+	"map_stack_up": "Monter",
+	"map_stale": "Un autre gardien venait de modifier le plan : il a été rechargé.",
 	"map_title": "Plan du container",
+	"map_to_floor": "Mettre au sol",
+	"map_turn": "Tourner d'un quart",
+	"map_undo": "Annuler",
+	"map_undone": "Modification annulée.",
 	"map_unplace": "Retirer du plan",
 	"map_unplaced": "Rangements non placés",
-	"map_view_3d": "3D",
-	"map_view_front": "Face",
-	"map_view_top": "Dessus",
+	"map_view_plan": "Plan",
+	"map_views": "Vues du container",
+	"map_wall_back": "Fond",
+	"map_wall_door": "Côté porte",
+	"map_wall_empty": "Rien contre ce mur.",
+	"map_wall_front": "Avant",
+	"map_wall_label": "Mur {wall} vu de l'intérieur",
+	"map_wall_left": "Gauche",
+	"map_wall_right": "Droite",
+	"map_whole_stack": "Toute la pile",
 	"map_your_items": "Vos pièces sont dans :",
+	"map_zoom_fit": "Tout voir",
+	"map_zoom_in": "Zoomer",
+	"map_zoom_out": "Dézoomer",
 	"movement_checked_out": "Sortie",
 	"movement_collected": "Récupérée par le/la chorégraphe",
 	"movement_condition_changed": "Changement d'état",
@@ -488,7 +585,7 @@
 	"nav_logout": "Se déconnecter",
 	"nav_main": "Navigation principale",
 	"nav_management": "Gestion",
-	"nav_map": "Plan 3D",
+	"nav_map": "Plan",
 	"nav_open_menu": "Ouvrir le menu de {name}",
 	"nav_scan": "Scanner",
 	"nav_users": "Membres",
