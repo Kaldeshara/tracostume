@@ -84,6 +84,8 @@ services:
     environment:
       TS_AUTHKEY: ${TS_AUTHKEY:-}
       TS_AUTH_ONCE: 'true'
+      # A service, not a person's device: tagged, so its key never expires.
+      TS_EXTRA_ARGS: '--advertise-tags=tag:app'
       TS_STATE_DIR: /var/lib/tailscale
       TS_USERSPACE: 'true'
       TS_SERVE_CONFIG: /config/serve.json
